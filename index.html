@@ -2,21 +2,24 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f3612">
   <title>Divya | Portfolio</title>
   <meta name="description" content="Divya's portfolio: a pixel-art jungle with a house for every project.">
   <link rel="preload" as="image" href="assets/bg-jungle.png">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <meta property="og:title" content="Divya | Portfolio">
   <meta property="og:description" content="Supply chain and process automation, in a pixel-art jungle.">
-  <link rel="stylesheet" href="css/style.css?v=9">
+  <link rel="stylesheet" href="css/style.css?v=10">
   <link rel="stylesheet" href="css/jobs.css?v=9">
+  <link rel="stylesheet" href="css/mobile.css?v=3">
 </head>
 <body>
   <main class="stage" aria-label="Portfolio jungle">
 
     <!-- ===== Back page: the daytime forest ===== -->
     <div class="layer forest" id="forest">
+      <div class="world">
       <img class="bg" src="assets/bg-jungle.png" alt="A pixel-art jungle with a waterfall at sunset" width="1920" height="1080">
 
       <!-- Fun house: opens the night party scene -->
@@ -92,10 +95,22 @@
         <button class="bubble-x" type="button" aria-label="Close">&times;</button>
         <div class="bubble-body"></div>
       </div>
+      </div><!-- /world -->
+
+      <!-- Phone only: quick menu along the bottom, plus a one-time "swipe" hint (see css/mobile.css) -->
+      <nav class="dock" aria-label="Quick menu">
+        <button type="button" class="dock-item" data-go="jobs"><img src="assets/house-projects.png" alt="" width="254" height="234"><span>My work</span></button>
+        <button type="button" class="dock-item" data-go="fun"><img src="assets/house-fun.png" alt="" width="270" height="260"><span>Fun</span></button>
+        <button type="button" class="dock-item" data-click="#about-btn"><span class="dock-sign" aria-hidden="true"><img src="assets/sign.png" alt="" width="132" height="51"><b>Hi!</b></span><span>About</span></button>
+        <button type="button" class="dock-item" data-click=".piece.cocori"><img src="assets/cocori.png" alt="" width="154" height="220"><span>Cocori</span></button>
+        <button type="button" class="dock-item" data-click="#contact-btn"><img src="assets/bottle.png" alt="" width="96" height="48"><span>Contact</span></button>
+      </nav>
+      <div class="pan-hint" aria-hidden="true">swipe to explore &harr;</div>
     </div>
 
     <!-- ===== Fun house scene: night party with dancing animals ===== -->
     <section class="layer fun" id="fun" aria-label="Fun house: the night party" hidden>
+      <div class="world">
       <img class="fun-bg" src="assets/fun/bg-fun.png" alt="" width="1920" height="1080">
 
       <!-- Dancers, back to front. Position: % of the 640x360 art grid. -->
@@ -148,10 +163,12 @@
       </div>
 
       <button class="back-btn" id="fun-back" type="button">&larr; Back to the forest</button>
+      </div><!-- /world -->
     </section>
 
     <!-- ===== Job board: pick a company ===== -->
     <section class="layer scene jobs" id="jobs" aria-label="Where I have worked" hidden>
+      <div class="world">
       <img class="scene-bg" src="assets/jobs/board.webp" alt="" width="1920" height="1080">
 
       <!-- Notes pinned to the cork board. Hover or focus one to read it bigger. -->
@@ -191,13 +208,16 @@
       </nav>
 
       <button class="back-btn" id="jobs-back" type="button">&larr; Back to the forest</button>
+      </div><!-- /world -->
     </section>
 
     <!-- ===== Game page: Swish Signs ===== -->
     <section class="layer scene game" id="game" aria-label="Swish Signs" hidden>
+      <div class="world">
       <img class="scene-bg" src="assets/game/bg.webp" alt="" width="1920" height="1080">
       <iframe class="game-frame" id="game-frame" title="Swish Signs: a basketball game" data-src="assets/swish/index.html"></iframe>
       <button class="back-btn" id="game-back" type="button">&larr; Back to the party</button>
+      </div><!-- /world -->
     </section>
 
     <!-- ===== Company scene: the cave, with wooden notice boards ===== -->
@@ -252,6 +272,6 @@
   <script src="js/cocori-data.js?v=9"></script>
   <script src="js/site-data.js?v=9"></script>
   <script src="js/jobs-data.js?v=9"></script>
-  <script src="js/nav.js?v=9"></script>
+  <script src="js/nav.js?v=11"></script>
 </body>
 </html>

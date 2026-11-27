@@ -35,6 +35,34 @@
   var pending = null;
   var currentSlug = null;
 
+  /* ---------- phones: scenes are wider than the screen and pan sideways (see css/mobile.css) ----------
+     Keep this query in step with the one in css/mobile.css. */
+  var phone = window.matchMedia('(max-width: 820px), (max-height: 520px) and (pointer: coarse)');
+  var FOCAL = {                   // where each scene opens: [across, down] as a fraction of the scene
+    forest: [0.31, 1],            // between the two mushroom houses and the pond
+    fun: [0.445, 0.9],            // the project labels
+    jobs: [0.46, 0.8],            // the signpost
+    game: [0.5, 0.5]
+  };
+  function centreScene(el, key) {
+    if (!phone.matches || !FOCAL[key]) return;
+    el.scrollLeft = FOCAL[key][0] * el.scrollWidth - el.clientWidth / 2;
+    el.scrollTop = FOCAL[key][1] * (el.scrollHeight - el.clientHeight);
+  }
+
+  /* a small "swipe" hint the first time a scene that pans is opened; it goes at the first swipe */
+  var hinted = {};
+  function panHint(el, key) {
+    if (!phone.matches || hinted[key] || key === 'forest' || key === 'game' || key === 'jobs') return;
+    hinted[key] = true;
+    var h = document.createElement('div');
+    h.className = 'pan-hint'; h.setAttribute('aria-hidden', 'true'); h.innerHTML = 'swipe to look around &harr;';
+    el.appendChild(h);
+    var gone = function () { h.classList.add('is-gone'); setTimeout(function () { h.remove(); }, 700); };
+    setTimeout(function () { el.addEventListener('scroll', gone, { once: true, passive: true }); }, 700);
+    setTimeout(gone, 6500);
+  }
+
   /* ---------- the signpost: one arrow per company ---------- */
   var signpost = $('#signpost');
   var arrowFor = {};
@@ -386,7 +414,7 @@
       closeBubbles(show ? b : null);
       b.el.hidden = !show; b.btn.setAttribute('aria-expanded', show ? 'true' : 'false');
     });
-    $('.bubble-x', b.el).addEventListener('click', function () { closeBubbles(); b.btn.focus(); });
+    $('.bubble-x', b.el).addEventListener('click', function () { closeBubbles(); b.btn.focus({ preventScroll: true }); });
   });
   document.addEventListener('click', function (e) {
     if (!anyBubble()) return;
@@ -512,9 +540,10 @@
 
   function iris(el, origin, opening, instant) {
     var ms = (instant || reduceMotion.matches) ? 0 : (opening ? 950 : 750);
+    var full = phone.matches ? '170%' : FULL;
     var frames = opening
-      ? [{ clipPath: circle('0%', origin) }, { clipPath: circle(FULL, origin) }]
-      : [{ clipPath: circle(FULL, origin) }, { clipPath: circle('0%', origin) }];
+      ? [{ clipPath: circle('0%', origin) }, { clipPath: circle(full, origin) }]
+      : [{ clipPath: circle(full, origin) }, { clipPath: circle('0%', origin) }];
     var anim = el.animate(frames, { duration: ms, easing: 'steps(' + STEPS + ', end)', fill: 'forwards' });
     return anim.finished.then(function () { anim.cancel(); });
   }
@@ -537,10 +566,12 @@
 
   function openLayer(name, slug, instant, origin) {
     var el = layers[name];
-    origins[name] = origin || ORIGIN[name];
+    origins[name] = origin || (phone.matches ? '50% 55%' : ORIGIN[name]);
     if (name === 'company') renderCompany(slug);
     if (name === 'game') { var gf = $('#game-frame'); if (!gf.getAttribute('src')) gf.src = gf.dataset.src; }
     el.hidden = false;
+    centreScene(el, name);
+    panHint(el, name);
     stack.push(name);
     updateInert();
     return iris(el, origins[name], true, instant).then(function () {
@@ -639,18 +670,20 @@
   function centreOf(el) {
     var s = stage.getBoundingClientRect();
     var r = el.getBoundingClientRect();
-    return (((r.left + r.width / 2 - s.left) / s.width) * 100).toFixed(1) + '% ' +
-           (((r.top + r.height / 2 - s.top) / s.height) * 100).toFixed(1) + '%';
+    var x = ((r.left + r.width / 2 - s.left) / s.width) * 100;
+    var y = ((r.top + r.height / 2 - s.top) / s.height) * 100;
+    if (phone.matches) { x = Math.min(100, Math.max(0, x)); y = Math.min(100, Math.max(0, y)); }
+    return x.toFixed(1) + '% ' + y.toFixed(1) + '%';
   }
 
   /* ---------- wiring ---------- */
   $('.house-fun').addEventListener('click', function (e) {
     e.preventDefault();
-    navigate('#fun', null, e.currentTarget, 'fun');
+    navigate('#fun', phone.matches ? centreOf(e.currentTarget) : null, e.currentTarget, 'fun');
   });
   $('.house-projects').addEventListener('click', function (e) {
     e.preventDefault();
-    navigate('#jobs', null, e.currentTarget, 'jobs');
+    navigate('#jobs', phone.matches ? centreOf(e.currentTarget) : null, e.currentTarget, 'jobs');
   });
   signpost.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('.arrow') : null;
@@ -669,6 +702,30 @@
     goBack();
   });
   window.addEventListener('popstate', function () { apply(parse(location.hash)); });
+
+  /* ---------- phone quick menu (the bar along the bottom of the forest) ---------- */
+  var dock = $('.dock');
+  if (dock) dock.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.dock-item') : null;
+    if (!b) return;
+    e.stopPropagation();                         // so the "click outside closes the bubbles" rule leaves the new one open
+    if (b.dataset.go === 'fun') navigate('#fun', centreOf(b), $('.house-fun'), 'fun');
+    else if (b.dataset.go === 'jobs') navigate('#jobs', centreOf(b), $('.house-projects'), 'jobs');
+    else if (b.dataset.click) { var t = $(b.dataset.click); if (t) t.click(); }
+  });
+
+  centreScene(forest, 'forest');
+  phone.addEventListener && phone.addEventListener('change', function () { centreScene(forest, 'forest'); });
+
+  /* the "swipe to explore" hint shows briefly, until the first time the forest is panned */
+  var hint = $('.pan-hint');
+  if (hint) {
+    var hideHint = function () { hint.classList.add('is-gone'); setTimeout(function () { hint.remove(); }, 700); };
+    var armed = false;
+    setTimeout(function () { armed = true; }, 600);              // ignore the scroll caused by centring the forest
+    forest.addEventListener('scroll', function () { if (armed) hideHint(); }, { once: true, passive: true });
+    setTimeout(hideHint, 7000);
+  }
 
   /* arriving on a direct link (for example /#jobs/allmax) opens it straight away */
   var first = parse(location.hash);
