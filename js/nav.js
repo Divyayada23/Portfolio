@@ -704,15 +704,15 @@
   window.addEventListener('popstate', function () { apply(parse(location.hash)); });
 
   /* ---------- phone quick menu (the bar along the bottom of the forest) ---------- */
-  var dock = $('.dock');
-  if (dock) dock.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('.dock-item') : null;
+  var dock = $('.dock'), homeAbout = $('.home-about');
+  [dock, homeAbout].forEach(function (box) { if (box) box.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.dock-item, [data-click]') : null;
     if (!b) return;
     e.stopPropagation();                         // so the "click outside closes the bubbles" rule leaves the new one open
     if (b.dataset.go === 'fun') navigate('#fun', centreOf(b), $('.house-fun'), 'fun');
     else if (b.dataset.go === 'jobs') navigate('#jobs', centreOf(b), $('.house-projects'), 'jobs');
     else if (b.dataset.click) { var t = $(b.dataset.click); if (t) t.click(); }
-  });
+  }); });
 
   centreScene(forest, 'forest');
   phone.addEventListener && phone.addEventListener('change', function () { centreScene(forest, 'forest'); });
